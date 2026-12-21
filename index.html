@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103a30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Jurivex"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<title>Jurivex Honorários | Papani Advocacia</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><div class="brand-icon">J<span>.</span></div><div><strong>JURIVEX</strong><small>HONORÁRIOS</small></div></div>
+  <nav aria-label="Navegação"><button data-page="calc" class="active"><span class="nav-icon">▦</span> Calculadora</button><button data-page="catalog"><span class="nav-icon">☷</span> Tabela OAB/SP</button><button data-page="history"><span class="nav-icon">⌚</span> Simulações salvas</button></nav>
+  <div class="side-bottom"><div class="side-note"><strong>Base de referência</strong><small>Tabela OAB/SP • 2026</small><small>Tributação • 2027</small></div><button class="install" id="installBtn">＋ Instalar no iPhone</button><div class="credit">PAPANI ADVOCACIA<br><span>Criado para Éder Papani</span></div></div>
+</aside>
+<main>
+  <header class="top"><div><span class="eyebrow">FERRAMENTAS JURÍDICAS</span><h1 id="pageTitle">Calculadora de honorários</h1><p id="pageDesc">Precifique seu trabalho e preserve sua remuneração líquida.</p></div><div class="top-pill"><span></span> Referência 2026–2027</div></header>
+  <section id="calc" class="page">
+    <div class="layout">
+      <div class="left">
+        <section class="panel">
+          <div class="panel-head"><div class="step">1</div><div><h2>Serviço jurídico</h2><p>Escolha uma referência ou informe seu próprio valor.</p></div></div>
+          <label for="area">Área de atuação</label><select id="area"></select>
+          <label for="service">Serviço</label><select id="service"></select>
+          <div class="reference" id="reference"><div><small>Valor mínimo OAB/SP</small><strong id="oabMin">—</strong></div><div><small>Percentual de referência</small><strong id="oabPct">—</strong></div></div>
+          <div id="economicWrap" class="fields two"><div><label for="economic">Valor econômico da questão (R$)</label><input id="economic" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div><div><label for="pct">Percentual aplicado (%)</label><input id="pct" type="number" inputmode="decimal" min="0" max="100" step="0.01"></div></div>
+          <p class="hint" id="refHint"></p>
+          <label for="desired">Honorários líquidos que desejo receber (R$)</label>
+          <div class="action-input"><input id="desired" type="number" inputmode="decimal" min="0" step="0.01" value="5000"><button id="useRef" class="soft">Usar referência</button></div>
+          <div class="fields two"><div><label for="cost">Custos próprios do serviço (R$)</label><input id="cost" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div><div><label for="extra">Despesas do cliente separadas (R$)</label><input id="extra" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div></div>
+          <div id="minWarn" role="status"></div>
+          <p class="hint">Custos próprios são recuperados no preço. Despesas de terceiros ficam separadas apenas se atendidos os requisitos legais de reembolso.</p>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div class="step">2</div><div><h2>Tributação</h2><p>Configure a carga incidente sobre o serviço.</p></div></div>
+          <label for="regime">Regime tributário</label><select id="regime"><option value="regular">Regime regular — Advocacia 2027</option><option value="simples">Simples Nacional — Anexo IV (DAS integral)</option><option value="personal">Personalizado / híbrido</option></select>
+          <div id="simplesFields" hidden>
+            <label for="rbt">Receita bruta acumulada em 12 meses (R$)</label><input id="rbt" type="number" min="0" step="0.01" inputmode="decimal" value="60000">
+            <p class="hint" id="fascia"></p>
+          </div>
+          <div class="fields two" id="outsideFields"><div><label for="cbs">CBS (%)</label><input id="cbs" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="7.28"></div><div><label for="ibs">IBS (%)</label><input id="ibs" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0.07"></div></div>
+          <div class="fields two"><div id="issWrap"><label for="iss">ISS efetivo (%)</label><input id="iss" type="number" min="0" max="99" step="0.01" inputmode="decimal" value="0"></div><div id="dasWrap" hidden><label for="das">DAS efetivo (%)</label><input id="das" type="number" min="0" max="99" step="0.0001" inputmode="decimal" value="4.5"></div><div><label for="other">Outras reservas / tributos efetivos (%)</label><input id="other" type="number" min="0" max="99" step="0.01" inputmode="decimal" value="0"></div></div>
+          <div class="notice" id="regimeNote"></div>
+          <details><summary>Como funciona o cálculo tributário?</summary><p>IBS e CBS são adicionados por fora sobre a base estimada (honorários antes desses tributos, menos ISS durante a transição). DAS, ISS e demais reservas percentuais são considerados por dentro, sobre os honorários antes de IBS/CBS. O valor necessário antes de IBS/CBS é (líquido pretendido + custos próprios) ÷ (1 − taxas por dentro). O simulador não apura créditos, IR progressivo, retenções, pró-labore nem contribuições fixas. Informe suas estimativas efetivas e valide com a contabilidade.</p><p><a href="https://www.oabsp.org.br/upload/2577883079.pdf" target="_blank" rel="noopener">Orientação OAB/SP sobre 2027</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm" target="_blank" rel="noopener">LC 214/2025</a></p></details>
+        </section>
+      </div>
+      <div class="right">
+        <section class="result panel" aria-live="polite">
+          <div class="result-top"><div><span class="result-kicker">PREÇO SUGERIDO</span><h2 id="gross">R$ 0,00</h2><p>Valor total do serviço a cobrar</p></div><div class="check-icon">✓</div></div>
+          <div class="result-content">
+            <div class="amount-row"><span>Líquido pretendido</span><b id="net">—</b></div>
+            <div class="amount-row"><span>Custos próprios recuperados</span><b id="costOut">—</b></div>
+            <div class="amount-row"><span>Tributos e reservas estimados</span><b id="taxOut" class="orange">—</b></div>
+            <div class="chartbar"><div id="netBar"></div><div id="costBar"></div><div id="taxBar"></div></div>
+            <div class="legend"><span><i class="dot net"></i>Líquido</span><span><i class="dot cost"></i>Custos</span><span><i class="dot tax"></i>Tributos</span></div>
+            <div class="breakdown" id="breakdown"></div>
+            <div class="amount-row total-row"><span>Despesas de terceiros separadas</span><b id="extraOut">—</b></div>
+            <div class="amount-row total-row"><span>Total com despesas</span><b id="totalOut">—</b></div>
+            <div class="comparison"><small>Se cobrar somente o líquido pretendido como preço final</small><strong id="absorb">—</strong><span id="loss"></span></div>
+            <div id="error" class="error" role="alert"></div>
+            <div class="result-actions"><button id="save" class="primary">Salvar simulação</button><button id="copy" class="secondary">Copiar resumo</button></div>
+            <button id="print" class="text-btn">Imprimir / Salvar PDF</button>
+          </div>
+        </section>
+        <section class="panel mini"><div class="panel-head"><div class="step">3</div><div><h2>Condições de pagamento</h2><p>Simule a divisão dos honorários.</p></div></div><div class="fields two"><div><label for="entry">Entrada (%)</label><input id="entry" type="number" min="0" max="100" value="30" inputmode="decimal"></div><div><label for="installments">Parcelas do saldo</label><input id="installments" type="number" min="1" max="60" step="1" value="3" inputmode="numeric"></div></div><div class="amount-row"><span>Entrada</span><b id="entryOut">—</b></div><div class="amount-row"><span id="parcelLabel">Parcelas</span><b id="parcelOut">—</b></div><p class="hint" id="roundHint"></p></section>
+      </div>
+    </div>
+    <div class="footer">Simulação de precificação, não apuração fiscal. Valores de referência da OAB/SP 2026; confirme atualização e enquadramento antes de contratar. <a href="https://www.oabsp.org.br/post/4/24-03-14-1115-tabela-de-honorarios" target="_blank" rel="noopener">Tabela oficial</a>.</div>
+  </section>
+  <section id="catalog" class="page" hidden><section class="panel"><div class="catalog-head"><div><h2>Serviços de referência</h2><p>Seleção de serviços da tabela oficial OAB/SP 2026.</p></div><a class="secondary link-btn" target="_blank" rel="noopener" href="https://www.oabsp.org.br/upload/365277433.pdf">Tabela completa (PDF)</a></div><label for="search">Buscar serviço, área ou item</label><input id="search" placeholder="Ex.: contrato, despejo, inventário…"><div id="catalogList"></div><p class="hint">Os percentuais são parâmetros médios, e a base econômica deve ser definida conforme cada item. Uma seleção não substitui a leitura das regras da tabela.</p></section></section>
+  <section id="history" class="page" hidden><section class="panel"><div class="catalog-head"><div><h2>Minhas simulações</h2><p>Salvas neste navegador, sem sincronização entre dispositivos.</p></div><button class="secondary" id="clear">Limpar histórico</button></div><div id="historyList"></div></section></section>
+</main>
+</div>
+<dialog id="installDialog"><div class="dialog-head"><h2>Adicionar ao iPhone</h2><button id="closeDialog" aria-label="Fechar">×</button></div><p>Abra o Jurivex no Safari do seu iPhone.</p><ol><li>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima).</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Confirme o nome Jurivex e toque em <strong>Adicionar</strong>.</li></ol><p>O atalho ficará junto dos seus aplicativos. Não é necessário fazer login para usar o Jurivex em uma hospedagem pública.</p><button id="doneDialog" class="primary">Entendi</button></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="calculator.js"></script><script src="app.js"></script>
+</body></html>
