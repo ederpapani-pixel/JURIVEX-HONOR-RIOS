@@ -1,5 +1,5 @@
 'use strict';
-const rows=[
+const spRaw=[
 ['1.1','Consultivo e contratos','Consulta jurídica',539.25,0],
 ['1.1(a)','Consultivo e contratos','Consulta com análise excepcional de documentos',1155.52,0],
 ['1.2','Consultivo e contratos','Hora intelectual',868.96,0],
@@ -63,17 +63,48 @@ const rows=[
 ['7.1.17','Previdenciário','Ação de concessão / restabelecimento de benefício',3503.16,20,'max','20% a 30%'],
 ['7.1.20','Previdenciário','Ação de revisão de benefício',3503.16,20,'max','20% a 30%'],
 ['Livre','Personalizado','Outro serviço — valor livre',0,0]
-].map(([id,area,name,min,pct,method='max',pctText])=>({id,area,name,min,pct,method,pctText:pctText||(pct?pct+'%':'—')}));
+].map(([id,area,name,min,pct,method='max',pctText])=>({id,area,name,min,pct,method,pctText:pctText||(pct?pct+'%':'—'),uf:'SP',year:'2026'}));
+const freeRow=spRaw.pop();
+const prRaw=[
+['1.1','Consulta no escritório ou meio eletrônico',456.46],
+['1.2','Consulta externa (hora ou fração)',532.54],
+['2','Hora técnica',463.66],
+['3','Parecer jurídico',1841.40],
+['4','Memorial',1536.71],
+['5','Petição ou requerimento avulso',1232.02],
+['6','Acompanhamento a órgão administrativo ou judiciário',920.70],
+['7','Exame de autos',920.70]
+].map(([id,name,min])=>({id,name,min,area:'Consultivo e contratos',pct:0,pctText:'—',method:'max',uf:'PR',year:'2026'}));
+const ufs={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
+const sourceLinks={SP:'https://www.oabsp.org.br/post/4/24-03-14-1115-tabela-de-honorarios',PR:'https://portal.oabpr.org.br/legislacao/assunto/tabela-honorarios',RJ:'https://www.oabrj.org.br/tabela-honorarios',};
+const directory='https://www.oab.org.br/ouvidoria/nasseccionais';
+let manualRows=[];try{const raw=JSON.parse(localStorage.getItem('jurivex-refs-v2')||'[]');if(Array.isArray(raw))manualRows=raw.filter(r=>r&&typeof r.name==='string'&&ufs[r.uf]&&Number.isFinite(r.min)&&Number.isFinite(r.pct));}catch{}
+let rows=[...spRaw,{...freeRow}],areas=[];
 const $=id=>document.getElementById(id), num=id=>{const v=$(id).value;return v===''?0:Number(v)}, brl=x=>Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), pct=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:4})+'%';
-const dataIds=['area','service','economic','pct','desired','cost','extra','regime','rbt','cbs','ibs','iss','das','other','entry','installments'];
+const dataIds=['uf','tableYear','area','service','economic','pct','desired','cost','extra','regime','rbt','cbs','ibs','iss','das','other','entry','installments'];
 let selected=rows.find(r=>r.id==='1.11'), current=null, timer;
 function showToast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function makeOption(v,t){const o=document.createElement('option');o.value=v;o.textContent=t;return o}
 function setText(id,t){$(id).textContent=t}
 function getSaved(){try{return JSON.parse(localStorage.getItem('jurivex-hist-v1')||'[]')}catch{return []}}
-function getValues(){return Object.fromEntries(dataIds.map(k=>[k,$(k).value]))}
+function getValues(){return {...Object.fromEntries(dataIds.map(k=>[k,$(k).value])),...(selected?.manual?{reference:selected}:{})}}
 function persistDraft(){try{localStorage.setItem('jurivex-draft-v1',JSON.stringify(getValues()))}catch{}}
-const areas=[...new Set(rows.map(r=>r.area))];areas.forEach(a=>$('area').append(makeOption(a,a)));
+function populateSelectors(){
+ for(const id of ['uf','catalogUF']){$(id).replaceChildren(...Object.entries(ufs).map(([uf,name])=>makeOption(uf,uf+' — '+name)));$(id).value='SP'}
+ for(const id of ['tableYear','catalogYear']){$(id).replaceChildren(...Array.from({length:21},(_,i)=>makeOption(String(2035-i),String(2035-i))));$(id).value='2026'}
+}
+function tableRows(uf,year){return [...(year==='2026'?(uf==='SP'?spRaw:uf==='PR'?prRaw:[]):[]),...manualRows.filter(r=>r.uf===uf&&r.year===year)]}
+function statusFor(uf,year){const count=tableRows(uf,year).length;return count?('OAB/'+uf+' '+year+' · '+count+' referência(s). Seleção parcial; confira sempre o texto oficial.'):('Não há itens pré-carregados para OAB/'+uf+' '+year+'. Use a tabela oficial e cadastre uma referência ou informe valor livre.')}
+function loadTable(uf,year,rowId,area){
+ $('uf').value=uf;$('tableYear').value=year;
+ rows=[...tableRows(uf,year),{...freeRow,uf,year}];areas=[...new Set(rows.map(r=>r.area))];
+ $('area').replaceChildren(...areas.map(a=>makeOption(a,a)));
+ const target=rows.find(r=>r.id===rowId);
+ $('area').value=target?.area||(areas.includes(area)?area:areas[0]);
+ setText('tableStatus',statusFor(uf,year));updateServices(target?.id);
+}
+populateSelectors();
+
 function updateServices(id){
  const list=rows.filter(r=>r.area===$('area').value);
  $('service').replaceChildren(...list.map(r=>makeOption(r.id,r.name)));
@@ -81,7 +112,7 @@ function updateServices(id){
  updateService(false);
 }
 function refAmount(){
- if(!selected.min)return 0;
+ if(!selected.min&&!selected.pct)return 0;
  const econ=Math.max(0,num('economic')),rate=Math.max(0,num('pct'))/100;
  return selected.method==='add'?selected.min+econ*rate:Math.max(selected.min,econ*rate);
 }
@@ -89,20 +120,20 @@ function updateService(reset=true){
  selected=rows.find(r=>r.id===$('service').value)||rows.at(-1);
  $('reference').hidden=selected.id==='Livre';
  $('economicWrap').hidden=!selected.pct;
- setText('oabMin',selected.min?brl(selected.min):'Livre');
+ setText('oabMin',selected.id==='Livre'?'Livre':brl(selected.min));
  setText('oabPct',selected.pctText);
- $('useRef').disabled=!selected.min;
+ $('useRef').disabled=selected.id==='Livre';
  $('pct').value=selected.pct;
  if(reset){$('economic').value=0;$('desired').value=selected.min||0}
  update();
 }
 function updateReference(){
  const ref=refAmount();
- let txt=selected.min?'Referência estimada: '+brl(ref)+'.':'Informe livremente os honorários. Consulte a tabela para verificar o mínimo aplicável.';
+ let txt=selected.id!=='Livre'?'Referência estimada: '+brl(ref)+'.':'Informe livremente os honorários. Consulte a tabela para verificar o mínimo aplicável.';
  if(selected.pct)txt+=' '+(selected.method==='add'?'Mínimo acrescido do percentual.':'Maior entre o mínimo e o percentual escolhido.')+(num('economic')<=0?' Informe a base econômica para completar a referência.':'');
- if(selected.id==='1.16')txt+=' O percentual pressupõe interesse econômico.';
+ if(selected.uf==='SP'&&selected.id==='1.16')txt+=' O percentual pressupõe interesse econômico.';
  setText('refHint',txt);
- const below=selected.min&&num('desired')<ref;
+ const below=selected.id!=='Livre'&&num('desired')<ref;
  $('minWarn').className=below?'warn':'';
  setText('minWarn',below?'Meta líquida abaixo da referência de '+brl(ref)+'. Confira o valor contratual e as regras da OAB antes de fechar a proposta.':'');
 }
@@ -121,7 +152,7 @@ function updateRegime(reset=true){
   setText('regimeNote','DAS integral: CBS, IBS e ISS não são somados separadamente. CPP e outras obrigações fora do DAS devem ser consideradas na reserva, se aplicáveis.');
  }else{
   $('das').readOnly=false;
-  setText('regimeNote',regular?'CBS 7,28% e IBS 0,07% (redução de 30%, em 2027). ISS e demais encargos começam em zero apenas como hipótese — informe a carga do seu caso.':'Configure somente tributos efetivamente devidos; não conte novamente o IBS/CBS já incluído em eventual DAS. Para híbrido, informe o DAS residual e os tributos por fora.');
+  setText('regimeNote',regular?'CBS 7,28% e IBS 0,07% (cenário reduzido de 2027 após transição; confirme vigência). ISS e demais encargos começam em zero apenas como hipótese — informe a carga do seu caso.':'Configure somente tributos efetivamente devidos; não conte novamente o IBS/CBS já incluído em eventual DAS. Para híbrido, informe o DAS residual e os tributos por fora.');
  }
 }
 function appendAmount(label,val){
@@ -156,29 +187,38 @@ function update(){
  persistDraft();
 }
 function openPage(id){
- const names={calc:['Calculadora de honorários','Precifique seu trabalho e preserve sua remuneração líquida.'],catalog:['Tabela de honorários','Consulte valores e parâmetros para cada serviço.'],history:['Simulações salvas','Reabra os cálculos de precificação feitos neste dispositivo.']};
+ if(id!=='proposal')document.body.classList.remove('print-proposal');
+ const names={calc:['Calculadora de honorários','Precifique seu trabalho e preserve sua remuneração líquida.'],catalog:['Tabela de honorários','Consulte valores e parâmetros para cada serviço.'],history:['Simulações salvas','Reabra os cálculos de precificação feitos neste dispositivo.'],tools:['Ferramentas de precificação','Planeje sua remuneração, tributos e parcerias.'],proposal:['Proposta profissional','Prepare um documento para encaminhar ao cliente.'],versions:['Atualizações','Consulte o histórico de versões do Jurivex.']};
  document.querySelectorAll('.page').forEach(e=>e.hidden=e.id!==id);document.querySelectorAll('nav button').forEach(e=>{e.classList.toggle('active',e.dataset.page===id);e.setAttribute('aria-current',e.dataset.page===id?'page':'false')});setText('pageTitle',names[id][0]);setText('pageDesc',names[id][1]);
  if(id==='history')renderHistory();
  if(id==='catalog')renderCatalog();
+ if(id==='proposal'&&typeof renderProposal==='function')renderProposal();
  window.scrollTo({top:0,behavior:'instant'});
 }
 function selectRow(row){
- $('area').value=row.area;updateServices(row.id);updateService(true);openPage('calc');showToast('Serviço selecionado');
+ loadTable(row.uf,row.year,row.id,row.area);updateService(true);openPage('calc');showToast('Serviço selecionado');
 }
 function normalized(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function renderCatalog(){
- const q=normalized($('search').value), list=rows.filter(r=>r.min&&normalized(r.id+' '+r.area+' '+r.name).includes(q)),dest=$('catalogList');dest.replaceChildren();
+ const uf=$('catalogUF').value,year=$('catalogYear').value,q=normalized($('search').value),list=tableRows(uf,year).filter(r=>normalized(r.id+' '+r.area+' '+r.name).includes(q)),dest=$('catalogList');dest.replaceChildren();
+ setText('catalogStatus',statusFor(uf,year));const source=uf==='MG'&&year==='2023'?'https://www.oabmg.org.br/doc/Tabela_Honorarios_Advocaticios_2023.pdf':sourceLinks[uf];$('officialTable').href=source||directory;$('officialTable').textContent=source?'Consultar fonte oficial':'Localizar seccional na OAB';
  if(!list.length){const p=document.createElement('p');p.className='empty';p.textContent='Nenhum serviço encontrado. Consulte a tabela completa ou use o valor livre.';dest.append(p);return}
  list.forEach(r=>{
-  const row=document.createElement('div');row.className='catalog-row';const info=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');name.textContent=r.name;meta.textContent=r.area+' · Item '+r.id;info.append(name,meta);
+  const row=document.createElement('div');row.className='catalog-row';const info=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');name.textContent=r.name;meta.textContent=r.area+' · Item '+(r.displayId||r.id)+(r.manual?' · Cadastrado por você':'');info.append(name,meta);
   const val=document.createElement('div'),amount=document.createElement('strong'),ref=document.createElement('small');val.className='catalog-value';amount.textContent=brl(r.min);ref.textContent=r.pctText+(r.method==='add'?' adicional':'');val.append(amount,ref);
-  const btn=document.createElement('button');btn.className='soft';btn.textContent='Calcular';btn.onclick=()=>selectRow(r);row.append(info,val,btn);dest.append(row);
+  const btn=document.createElement('button');btn.className='soft';btn.textContent='Calcular';btn.onclick=()=>selectRow(r);row.append(info,val,btn);
+  if(r.manual){const del=document.createElement('button');del.className='delete-btn';del.textContent='Excluir referência';del.onclick=()=>{if(!confirm('Excluir esta referência manual?'))return;manualRows=manualRows.filter(x=>x.id!==r.id);saveManual();if($('uf').value===r.uf&&$('tableYear').value===r.year)loadTable(r.uf,r.year);renderCatalog()};row.append(del);if(r.source){try{const url=new URL(r.source);if(['http:','https:'].includes(url.protocol)){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener';a.textContent='Fonte informada';info.append(a)}}catch{}}}
+  dest.append(row);
  })
 }
 function restore(v){
- if(!v||!areas.includes(v.area))return;
- $('area').value=v.area;updateServices(v.service);
- for(const id of dataIds)if(id!=='area'&&id!=='service'&&v[id]!=null)$(id).value=v[id];
+ if(!v)return;
+ const uf=ufs[v.uf]?v.uf:'SP',year=v.tableYear||'2026';
+ if(v.reference?.manual&&!manualRows.some(x=>x.id===v.reference.id)){manualRows.push(v.reference);saveManual()}
+ loadTable(uf,year,v.service,v.area);
+ if($('service').value!==v.service&&v.service){$('area').value='Personalizado';updateServices('Livre')}
+ if(areas.includes(v.area)){$('area').value=v.area;updateServices(v.service)}
+ for(const id of dataIds)if(!['area','service','uf','tableYear'].includes(id)&&v[id]!=null)$(id).value=v[id];
  updateRegime(false);update();
 }
 function renderHistory(){
@@ -193,7 +233,7 @@ function renderHistory(){
  }
 }
 $('save').onclick=()=>{if(!current)return;try{const list=getSaved();list.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2),date:new Date().toISOString(),name:selected.name,gross:current.gross,values:getValues()});localStorage.setItem('jurivex-hist-v1',JSON.stringify(list.slice(0,100)));showToast('Simulação salva neste dispositivo.')}catch{showToast('O navegador não permitiu salvar.')}};
-$('copy').onclick=async()=>{if(!current)return;const lines=['JURIVEX — SIMULAÇÃO DE HONORÁRIOS',selected.name,'Referência OAB/SP 2026: '+(selected.min?brl(refAmount()):'valor livre'),'Regime: '+$('regime').selectedOptions[0].textContent,'Honorários líquidos estimados: '+brl(current.net),'Custos próprios: '+brl(num('cost')),'Tributos e reservas estimados: '+brl(current.tax),'Preço do serviço: '+brl(current.gross),'Despesas separadas: '+brl(num('extra')),'Total da proposta: '+brl(current.total),'Simulação preliminar; sujeita a confirmação do enquadramento.'];try{await navigator.clipboard.writeText(lines.join('\n'));showToast('Resumo copiado.')}catch{const t=document.createElement('textarea');t.value=lines.join('\n');document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();showToast(ok?'Resumo copiado.':'Não foi possível copiar neste navegador.')}};
+$('copy').onclick=async()=>{if(!current)return;const lines=['JURIVEX — SIMULAÇÃO DE HONORÁRIOS',selected.name,'Referência OAB/'+selected.uf+' '+selected.year+': '+(selected.id!=='Livre'?brl(refAmount()):'valor livre'),'Regime: '+$('regime').selectedOptions[0].textContent,'Honorários líquidos estimados: '+brl(current.net),'Custos próprios: '+brl(num('cost')),'Tributos e reservas estimados: '+brl(current.tax),'Preço do serviço: '+brl(current.gross),'Despesas separadas: '+brl(num('extra')),'Total da proposta: '+brl(current.total),'Simulação preliminar; sujeita a confirmação do enquadramento.'];try{await navigator.clipboard.writeText(lines.join('\n'));showToast('Resumo copiado.')}catch{const t=document.createElement('textarea');t.value=lines.join('\n');document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();showToast(ok?'Resumo copiado.':'Não foi possível copiar neste navegador.')}};
 $('print').onclick=()=>window.print();
 $('clear').onclick=()=>{if(confirm('Excluir todas as simulações deste navegador?')){try{localStorage.removeItem('jurivex-hist-v1');renderHistory()}catch{showToast('Não foi possível limpar.')}}};
 $('useRef').onclick=()=>{$('desired').value=refAmount().toFixed(2);update()};
@@ -207,4 +247,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>openPage(b.data
 $('installBtn').onclick=()=>$('installDialog').showModal();
 $('closeDialog').onclick=$('doneDialog').onclick=()=>$('installDialog').close();
 let draft=null;try{draft=JSON.parse(localStorage.getItem('jurivex-draft-v1')||'null')}catch{}
-$('area').value=selected.area;updateServices(selected.id);updateRegime(false);update();if(draft)restore(draft);
+function saveManual(){try{localStorage.setItem('jurivex-refs-v2',JSON.stringify(manualRows));return true}catch{showToast('Referência disponível apenas nesta sessão.');return false}}
+$('uf').onchange=$('tableYear').onchange=()=>{loadTable($('uf').value,$('tableYear').value);update()};
+$('catalogUF').onchange=$('catalogYear').onchange=renderCatalog;
+$('manualForm').onsubmit=e=>{e.preventDefault();setText('manualError','');const uf=$('catalogUF').value,year=$('catalogYear').value,min=num('manualMin'),rate=num('manualPct'),name=$('manualName').value.trim(),area=$('manualArea').value.trim(),displayId=$('manualId').value.trim(),source=$('manualSource').value.trim();if(!name||!area||!displayId||!Number.isFinite(min)||!Number.isFinite(rate)||min<0||rate<0||rate>100||(!min&&!rate)){setText('manualError','Informe item, área, serviço e pelo menos um valor ou percentual válido.');return}if(source){try{if(!['https:','http:'].includes(new URL(source).protocol))throw Error()}catch{setText('manualError','Use um link HTTP ou HTTPS.');return}}const row={id:'manual-'+Date.now()+'-'+Math.random().toString(36).slice(2),displayId,area,name,min,pct:rate,pctText:rate?pct(rate):'—',method:$('manualMethod').value,uf,year,source,manual:true};manualRows.push(row);const persisted=saveManual();if($('uf').value===uf&&$('tableYear').value===year)loadTable(uf,year,selected.id,selected.area);$('manualForm').reset();renderCatalog();if(persisted)showToast('Referência cadastrada neste navegador.')};
+loadTable('SP','2026',selected.id,selected.area);updateRegime(false);update();if(draft)restore(draft);
